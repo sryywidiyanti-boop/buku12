@@ -1,0 +1,469 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Book Plagiarisme | Sri Widiyanti Rudini</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #202638;
+      --paper: #fffdf7;
+      --accent: #c4473a;
+      --muted: #6b7280;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(196,71,58,.16), transparent 28%),
+        radial-gradient(circle at 85% 80%, rgba(40,65,100,.22), transparent 30%),
+        linear-gradient(135deg, #172033, #28364e);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .topbar {
+      color: #fff;
+      padding: 22px 12px 8px;
+      text-align: center;
+      font-family: system-ui, sans-serif;
+    }
+
+    .topbar h1 {
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: .08em;
+      margin-bottom: 5px;
+    }
+
+    .topbar p { color: #d8deea; margin: 0; }
+
+    .stage {
+      min-height: 78vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 12px 12px;
+      perspective: 1800px;
+      overflow: hidden;
+    }
+
+    .book {
+      position: relative;
+      width: min(900px, 94vw);
+      height: min(610px, 72vh);
+      min-height: 490px;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 24px 28px rgba(0,0,0,.35));
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      padding: clamp(22px, 4vw, 48px);
+      overflow: hidden;
+      background: var(--paper);
+      border: 1px solid #e5dfd1;
+      border-radius: 5px 13px 13px 5px;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 850ms cubic-bezier(.2,.7,.15,1);
+      backface-visibility: hidden;
+      box-shadow: inset 10px 0 18px rgba(0,0,0,.045);
+    }
+
+    .page::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 12px;
+      background: linear-gradient(90deg, rgba(0,0,0,.10), transparent);
+      pointer-events: none;
+    }
+
+    .page.flipped { transform: rotateY(-180deg); }
+    .page.cover {
+      color: #fff;
+      background:
+        linear-gradient(145deg, rgba(14,22,38,.92), rgba(37,48,68,.95)),
+        repeating-linear-gradient(45deg, transparent 0 12px, rgba(255,255,255,.04) 12px 13px);
+      border: 3px solid #b98b55;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cover .eyebrow {
+      color: #e6c79e;
+      letter-spacing: .28em;
+      font: 700 .78rem system-ui, sans-serif;
+      text-transform: uppercase;
+    }
+
+    .cover h2 {
+      font: 900 clamp(2.6rem, 8vw, 5.5rem)/.95 system-ui, sans-serif;
+      letter-spacing: .05em;
+      margin: 25px 0 18px;
+      color: #fff;
+    }
+
+    .cover .rule {
+      width: 95px; height: 4px; background: var(--accent); margin: 12px auto 20px;
+    }
+
+    .cover .subtitle {
+      max-width: 520px;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      color: #e7eaf0;
+    }
+
+    .cover .author {
+      margin-top: 55px;
+      font: 600 .95rem system-ui, sans-serif;
+      letter-spacing: .04em;
+    }
+
+    .page h3 {
+      color: #a8322b;
+      font: 800 clamp(1.25rem, 2.6vw, 1.75rem)/1.2 system-ui, sans-serif;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #ead8ce;
+    }
+
+    .page h4 {
+      font: 700 1.05rem system-ui, sans-serif;
+      margin-top: 18px;
+      color: #28364e;
+    }
+
+    .page p, .page li {
+      font-size: clamp(.87rem, 1.45vw, 1rem);
+      line-height: 1.65;
+      text-align: justify;
+    }
+
+    .page ul, .page ol { padding-left: 1.25rem; }
+    .page .small-note { color: var(--muted); font-size: .82rem; }
+    .page-number {
+      position: absolute;
+      right: 28px;
+      bottom: 18px;
+      color: #8a8177;
+      font: 12px system-ui, sans-serif;
+    }
+
+    .page-footer {
+      position: absolute;
+      bottom: 16px;
+      left: 28px;
+      color: #8a8177;
+      font: 11px system-ui, sans-serif;
+    }
+
+    .controls {
+      text-align: center;
+      padding: 10px 12px 18px;
+      font-family: system-ui, sans-serif;
+    }
+
+    .controls .btn {
+      min-width: 112px;
+      border-radius: 30px;
+      font-weight: 600;
+    }
+
+    #pageStatus {
+      color: #e5eaf3;
+      display: inline-block;
+      min-width: 115px;
+      font-size: .92rem;
+    }
+
+    .site-footer {
+      text-align: center;
+      color: #dce3ee;
+      padding: 14px 10px 22px;
+      font:  .88rem system-ui, sans-serif;
+    }
+
+    .site-footer a { color: #f0c58f; text-decoration: none; }
+    .site-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      .stage { min-height: 72vh; padding-top: 14px; }
+      .book { height: 68vh; min-height: 500px; width: 94vw; }
+      .page { padding: 24px 22px 48px; }
+      .page p, .page li { line-height: 1.5; }
+      .page-footer { left: 20px; font-size: 9px; }
+      .page-number { right: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .page { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>E-BOOK DIGITAL</h1>
+    <p>Gunakan tombol untuk membuka dan membalik halaman buku.</p>
+  </header>
+
+  <main class="stage">
+    <section class="book" id="book" aria-label="E-book Plagiarisme">
+      <!-- Sampul -->
+      <article class="page cover" data-title="Sampul">
+        <div class="eyebrow">E-Book Edukasi Akademik</div>
+        <h2>PLAGIARISME</h2>
+        <div class="rule"></div>
+        <p class="subtitle">Memahami, Mencegah, dan Menghindari Plagiarisme di Era Digital</p>
+        <div class="author">Disusun oleh<br><strong>Sri Widiyanti Rudini</strong></div>
+        <div class="page-number" style="color:#d8c9b8">2026</div>
+      </article>
+
+      <!-- Halaman 1 -->
+      <article class="page" data-title="Kata Pengantar">
+        <h3>Kata Pengantar</h3>
+        <p>Puji syukur ke hadirat Tuhan Yang Maha Esa karena atas rahmat dan karunia-Nya, e-book berjudul <em>“Plagiarisme: Memahami, Mencegah, dan Menghindari Plagiarisme di Era Digital”</em> ini dapat disusun.</p>
+        <p>E-book ini dibuat untuk memberikan pemahaman mengenai plagiarisme, khususnya dalam dunia pendidikan dan lingkungan akademik. Perkembangan teknologi informasi memudahkan setiap orang memperoleh berbagai informasi, tetapi juga menghadirkan tantangan berupa penyalahgunaan karya dan gagasan orang lain.</p>
+        <p>Melalui e-book ini, pembaca diharapkan mampu mengenali bentuk plagiarisme, memahami dampaknya, serta menerapkan cara menghindarinya. Semoga materi ini bermanfaat dan meningkatkan kesadaran tentang pentingnya kejujuran dalam berkarya.</p>
+        <h4>Daftar Isi</h4>
+        <ol>
+          <li>Pendahuluan dan Pengertian Plagiarisme</li>
+          <li>Jenis-Jenis Plagiarisme</li>
+          <li>Penyebab dan Dampak Plagiarisme</li>
+          <li>Plagiarisme di Era Digital</li>
+          <li>Cara Menghindari Plagiarisme</li>
+          <li>Kejujuran Akademik dan Kesimpulan</li>
+        </ol>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">01</div>
+      </article>
+
+      <!-- Halaman 2 -->
+      <article class="page" data-title="Pengertian Plagiarisme">
+        <h3>Bab I — Pengertian Plagiarisme</h3>
+        <p>Plagiarisme adalah tindakan mengambil atau menggunakan ide, gagasan, tulisan, maupun karya orang lain tanpa memberikan pengakuan atau mencantumkan sumber yang semestinya. Dalam dunia akademik, tindakan ini bertentangan dengan prinsip kejujuran dan tanggung jawab ilmiah.</p>
+        <p>Plagiarisme dapat terjadi ketika seseorang menyalin tulisan dari buku, jurnal, artikel, atau internet lalu mengumpulkannya sebagai karya pribadi tanpa menyebutkan sumber. Tindakan tersebut merugikan pencipta karya karena hasil pemikirannya digunakan tanpa penghargaan yang layak.</p>
+        <p>Menggunakan referensi bukanlah kesalahan. Penulis boleh mengutip teori, pendapat, dan informasi dari sumber lain selama memberikan atribusi secara tepat. Penulisan yang baik melibatkan proses membaca, memahami, menganalisis, dan mengembangkan informasi dengan pemikiran sendiri.</p>
+        <h4>Mengapa plagiarisme perlu dihindari?</h4>
+        <p>Plagiarisme dapat menghambat kemampuan berpikir kritis, merusak kepercayaan, dan menurunkan kredibilitas karya akademik. Karena itu, setiap pelajar dan mahasiswa perlu memahami etika penulisan sejak awal.</p>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">02</div>
+      </article>
+
+      <!-- Halaman 3 -->
+      <article class="page" data-title="Jenis-Jenis Plagiarisme">
+        <h3>Bab II — Jenis-Jenis Plagiarisme</h3>
+        <p>Plagiarisme memiliki beberapa bentuk. Mengenali bentuk-bentuknya membantu penulis menggunakan sumber informasi secara bertanggung jawab.</p>
+        <h4>1. Plagiarisme langsung</h4>
+        <p>Menyalin kalimat atau paragraf secara persis tanpa tanda kutip dan tanpa mencantumkan sumber.</p>
+        <h4>2. Plagiarisme tidak langsung</h4>
+        <p>Mengambil ide atau pemikiran orang lain, kemudian menuliskannya dengan susunan kalimat berbeda tanpa menyebutkan sumber.</p>
+        <h4>3. Plagiarisme mosaik</h4>
+        <p>Menggabungkan potongan kalimat dari beberapa sumber dengan sedikit perubahan, tetapi tidak memberikan atribusi yang sesuai.</p>
+        <h4>4. Self-plagiarism</h4>
+        <p>Menggunakan kembali karya yang pernah diserahkan atau dipublikasikan tanpa pengungkapan dan tanpa mengikuti ketentuan yang berlaku.</p>
+        <h4>5. Penggunaan gambar dan data tanpa atribusi</h4>
+        <p>Mengambil gambar, tabel, grafik, atau data milik pihak lain tanpa mencantumkan sumber atau memperoleh izin apabila diperlukan.</p>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">03</div>
+      </article>
+
+      <!-- Halaman 4 -->
+      <article class="page" data-title="Penyebab dan Dampak">
+        <h3>Bab III — Penyebab dan Dampak Plagiarisme</h3>
+        <h4>Penyebab</h4>
+        <ul>
+          <li>Kurangnya pemahaman tentang kutipan, parafrase, dan daftar pustaka.</li>
+          <li>Keterbatasan waktu dalam menyelesaikan tugas.</li>
+          <li>Rendahnya motivasi untuk membaca dan mengembangkan ide sendiri.</li>
+          <li>Tekanan untuk memperoleh nilai atau hasil yang tinggi.</li>
+          <li>Kemudahan menyalin informasi dari internet.</li>
+        </ul>
+        <h4>Dampak</h4>
+        <p>Bagi pelaku, plagiarisme dapat menghambat kreativitas, kemampuan menulis, dan keterampilan berpikir kritis. Bagi pemilik karya, tindakan tersebut menghilangkan pengakuan atas hasil pemikiran dan kerja kerasnya.</p>
+        <p>Dalam lingkungan pendidikan, plagiarisme dapat merusak kredibilitas mahasiswa, peneliti, dan institusi. Konsekuensi akademik dapat berupa teguran, kewajiban memperbaiki karya, pengurangan nilai, atau sanksi lain sesuai peraturan lembaga.</p>
+        <p>Penggunaan karya tanpa hak juga dapat menimbulkan konsekuensi hukum apabila memenuhi unsur pelanggaran berdasarkan ketentuan hak cipta yang berlaku.</p>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">04</div>
+      </article>
+
+      <!-- Halaman 5 -->
+      <article class="page" data-title="Plagiarisme di Era Digital">
+        <h3>Bab IV — Plagiarisme di Era Digital</h3>
+        <p>Internet memudahkan masyarakat mengakses jurnal, artikel, buku elektronik, dan berbagai sumber pengetahuan. Kemudahan ini bermanfaat bagi pembelajaran, tetapi juga meningkatkan risiko penyalinan karya tanpa atribusi.</p>
+        <p>Perkembangan kecerdasan buatan (AI) menghadirkan tantangan baru. AI dapat membantu mencari ide, memahami materi, dan menyunting tulisan. Namun, pengguna tetap harus memeriksa kebenaran hasilnya, mengungkapkan penggunaannya jika diwajibkan, serta mematuhi aturan akademik yang berlaku.</p>
+        <p>Teknologi seharusnya menjadi sarana untuk meningkatkan pengetahuan dan kreativitas, bukan alat untuk mengambil jalan pintas atau mengakui karya pihak lain sebagai milik sendiri.</p>
+        <h4>Prinsip menggunakan teknologi secara bertanggung jawab</h4>
+        <ul>
+          <li>Periksa kebenaran dan kredibilitas informasi.</li>
+          <li>Catat sumber asli setiap informasi yang digunakan.</li>
+          <li>Jangan menganggap hasil AI selalu benar.</li>
+          <li>Ikuti kebijakan institusi tentang penggunaan AI.</li>
+          <li>Tetap bertanggung jawab atas isi karya akhir.</li>
+        </ul>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">05</div>
+      </article>
+
+      <!-- Halaman 6 -->
+      <article class="page" data-title="Cara Menghindari Plagiarisme">
+        <h3>Bab V — Cara Menghindari Plagiarisme</h3>
+        <ol>
+          <li><strong>Gunakan bahasa sendiri.</strong> Pahami referensi terlebih dahulu, lalu jelaskan kembali dengan kalimat sendiri tanpa mengubah makna.</li>
+          <li><strong>Cantumkan sumber.</strong> Berikan atribusi untuk ide, teori, kutipan, data, dan materi yang berasal dari pihak lain.</li>
+          <li><strong>Lakukan parafrase dengan benar.</strong> Ubah struktur penyampaian berdasarkan pemahaman, bukan sekadar mengganti beberapa kata. Sumber tetap perlu dicantumkan.</li>
+          <li><strong>Gunakan kutipan langsung secara tepat.</strong> Tandai kalimat yang disalin persis dengan tanda kutip dan sertakan informasi sumber.</li>
+          <li><strong>Periksa kemiripan tulisan.</strong> Alat pemeriksa kemiripan dapat membantu menemukan bagian yang perlu ditinjau. Persentase kemiripan bukan satu-satunya penentu plagiarisme.</li>
+          <li><strong>Atur waktu pengerjaan.</strong> Mulailah lebih awal agar tersedia waktu untuk membaca, menulis, dan memeriksa referensi.</li>
+        </ol>
+        <p>Kebiasaan tersebut membantu penulis menghasilkan karya yang lebih orisinal, dapat dipertanggungjawabkan, dan menghargai pemilik sumber.</p>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">06</div>
+      </article>
+
+      <!-- Halaman 7 -->
+      <article class="page" data-title="Kejujuran Akademik">
+        <h3>Bab VI — Kejujuran Akademik</h3>
+        <p>Kejujuran akademik merupakan dasar penting dalam pendidikan dan penelitian. Sikap ini mencakup tanggung jawab dalam mengumpulkan tugas, melakukan penelitian, menyampaikan informasi, dan menggunakan sumber referensi.</p>
+        <p>Mahasiswa perlu memahami bahwa tugas bukan sekadar sarana memperoleh nilai, melainkan kesempatan untuk mengembangkan kemampuan berpikir, menganalisis, dan menyampaikan gagasan. Dosen dan lembaga pendidikan juga berperan melalui pembelajaran etika penulisan, pembinaan, serta aturan yang jelas.</p>
+        <h4>Kesimpulan</h4>
+        <p>Plagiarisme adalah penggunaan ide, tulisan, atau karya orang lain tanpa pengakuan yang semestinya. Tindakan ini dapat muncul karena kurangnya pemahaman, tekanan akademik, keterbatasan waktu, dan kemudahan akses digital.</p>
+        <p>Plagiarisme dapat dihindari dengan menulis menggunakan pemahaman sendiri, melakukan parafrase secara tepat, mencantumkan referensi, serta menggunakan teknologi secara bijak. Kejujuran merupakan dasar utama untuk menghasilkan karya yang berkualitas.</p>
+        <div class="p-3 mt-3 rounded" style="background:#f5e9df;border-left:4px solid #c4473a">
+          <strong>“Hargai karya orang lain, junjung tinggi kejujuran, dan ciptakan karya berdasarkan pemikiran sendiri.”</strong>
+        </div>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">07</div>
+      </article>
+
+      <!-- Halaman 8 -->
+      <article class="page" data-title="Daftar Pustaka">
+        <h3>Daftar Pustaka</h3>
+        <p>American Psychological Association. (2020). <em>Publication Manual of the American Psychological Association</em> (7th ed.). American Psychological Association.</p>
+        <p>Fishman, T. (Ed.). (2012). <em>The Fundamental Values of Academic Integrity</em> (2nd ed.). International Center for Academic Integrity.</p>
+        <p>UNESCO. (2021). <em>UNESCO Recommendation on Open Science</em>. UNESCO.</p>
+        <p>Republik Indonesia. (2014). <em>Undang-Undang Nomor 28 Tahun 2014 tentang Hak Cipta.</em></p>
+        <p class="small-note">Catatan: Periksa kembali kesesuaian detail bibliografi dan ketentuan peraturan yang digunakan sebelum menerbitkan atau mengumpulkan e-book ini.</p>
+        <div class="text-center mt-5">
+          <div class="display-6 fw-bold" style="color:#a8322b">TERIMA KASIH</div>
+          <p class="mt-3">Semoga e-book ini bermanfaat bagi pembaca.</p>
+          <p class="fw-bold">Sri Widiyanti Rudini</p>
+          <a href="https://www.xinema-b1d" target="_blank" rel="noopener">www.xinema-b1d</a>
+        </div>
+        <div class="page-footer">Sri Widiyanti Rudini | www.xinema-b1d</div><div class="page-number">08</div>
+      </article>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Navigasi halaman buku">
+    <div class="d-flex justify-content-center align-items-center gap-3 flex-wrap">
+      <button class="btn btn-outline-light" id="prevBtn" type="button">← Previous</button>
+      <span id="pageStatus" aria-live="polite">Sampul / 9</span>
+      <button class="btn btn-danger" id="nextBtn" type="button">Next →</button>
+    </div>
+    <div class="mt-3">
+      <label for="pageSelect" class="text-light me-2">Pilih halaman:</label>
+      <select id="pageSelect" class="form-select form-select-sm d-inline-block" style="width:auto">
+        <option value="0">Sampul</option>
+        <option value="1">Kata Pengantar</option>
+        <option value="2">Pengertian Plagiarisme</option>
+        <option value="3">Jenis-Jenis Plagiarisme</option>
+        <option value="4">Penyebab dan Dampak</option>
+        <option value="5">Plagiarisme di Era Digital</option>
+        <option value="6">Cara Menghindari Plagiarisme</option>
+        <option value="7">Kejujuran Akademik</option>
+        <option value="8">Daftar Pustaka</option>
+      </select>
+    </div>
+  </nav>
+
+  <footer class="site-footer">
+    Dibuat oleh <strong>Sri Widiyanti Rudini</strong> ·
+    <a href="https://www.xinema-b1d" target="_blank" rel="noopener">www.xinema-b1d</a>
+  </footer>
+
+  <script>
+    (() => {
+      const pages = Array.from(document.querySelectorAll(".page"));
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const status = document.getElementById("pageStatus");
+      const select = document.getElementById("pageSelect");
+      let current = 0;
+
+      // Susunan z-index membuat lembar di depan dapat dibalik satu per satu.
+      pages.forEach((page, index) => {
+        page.style.zIndex = String(pages.length - index);
+      });
+
+      function updateBook() {
+        pages.forEach((page, index) => {
+          const flipped = index < current;
+          page.classList.toggle("flipped", flipped);
+          page.style.zIndex = flipped ? String(index + 1) : String(pages.length - index);
+        });
+
+        const title = current === 0 ? "Sampul" : pages[current].dataset.title;
+        status.textContent = `${title} / ${pages.length}`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === pages.length - 1;
+        prevBtn.classList.toggle("opacity-50", prevBtn.disabled);
+        nextBtn.classList.toggle("opacity-50", nextBtn.disabled);
+        select.value = String(current);
+      }
+
+      function nextPage() {
+        if (current < pages.length - 1) {
+          current++;
+          updateBook();
+        }
+      }
+
+      function previousPage() {
+        if (current > 0) {
+          current--;
+          updateBook();
+        }
+      }
+
+      nextBtn.addEventListener("click", nextPage);
+      prevBtn.addEventListener("click", previousPage);
+      select.addEventListener("change", (event) => {
+        current = Number(event.target.value);
+        updateBook();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight") nextPage();
+        if (event.key === "ArrowLeft") previousPage();
+      });
+
+      // Swipe sederhana untuk perangkat layar sentuh.
+      let touchStartX = null;
+      const book = document.getElementById("book");
+      book.addEventListener("touchstart", (event) => {
+        touchStartX = event.changedTouches[0].screenX;
+      }, { passive: true });
+      book.addEventListener("touchend", (event) => {
+        if (touchStartX === null) return;
+        const delta = event.changedTouches[0].screenX - touchStartX;
+        if (delta < -45) nextPage();
+        if (delta > 45) previousPage();
+        touchStartX = null;
+      }, { passive: true });
+
+      updateBook();
+    })();
+  </script>
+</body>
+</html>
+'''
+
+path = Path("/mnt/data/ebook_plagiarisme_flipbook.html")
+path.write_text(html, encoding="utf-8")
+print(f"File berhasil dibuat: {path}")
